@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decide for Derek</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a365d;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+        .subtitle {
+            color: #a0aec0;
+            margin-bottom: 2rem;
+            font-size: 1rem;
+        }
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 2rem 0;
+        }
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                #2c5282 0deg 51.4deg,
+                #3182ce 51.4deg 102.8deg,
+                #4299e1 102.8deg 154.2deg,
+                #63b3ed 154.2deg 205.6deg,
+                #90cdf4 205.6deg 257deg,
+                #bee3f8 257deg 308.4deg,
+                #e2e8f0 308.4deg 360deg
+            );
+            position: relative;
+            transition: transform 4s cubic-bezier(0.23, 1, 0.32, 1);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .wheel-labels {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .wheel-label {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform-origin: 0 0;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            white-space: nowrap;
+            padding-left: 35px;
+        }
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid #c53030;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+        .spin-btn {
+            background: #c53030;
+            color: white;
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(197, 48, 48, 0.4);
+            transition: all 0.2s;
+            margin-top: 1rem;
+        }
+        .spin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(197, 48, 48, 0.5);
+        }
+        .spin-btn:active {
+            transform: translateY(0);
+        }
+        .spin-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            min-height: 2rem;
+            color: #fbd38d;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        .result.show {
+            opacity: 1;
+        }
+        .category-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .tab {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .tab.active {
+            background: #2c5282;
+            border-color: #2c5282;
+        }
+        .tab:hover {
+            background: rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+    <h1>🎯 Decide for Derek</h1>
+    <p class="subtitle">When you can't decide, let the wheel decide.</p>
+
+    <div class="category-tabs">
+        <div class="tab active" data-category="evening">Evening Plans</div>
+        <div class="tab" data-category="food">Food</div>
+        <div class="tab" data-category="social">Social</div>
+        <div class="tab" data-category="work">Work/Life</div>
+        <div class="tab" data-category="weekend">Weekend</div>
+    </div>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="wheel-labels" id="wheelLabels"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn">SPIN THE WHEEL</button>
+
+    <div class="result" id="result"></div>
+
+    <script>
+        const categories = {
+            evening: [
+                "Take a walk",
+                "Read a book",
+                "Watch a movie",
+                "Call a friend",
+                "Early to bed",
+                "Journal for 10 min",
+                "Cook something new",
+                "Do nothing"
+            ],
+            food: [
+                "Cook at home",
+                "Order Thai",
+                "Order pizza",
+                "Make soup",
+                "Go out somewhere",
+                "Breakfast for dinner",
+                "Tacos",
+                "Pasta night"
+            ],
+            social: [
+                "Text someone you miss",
+                "Call your parents",
+                "Plan a hangout",
+                "Send a voice note",
+                "Reach out to an old friend",
+                "Say yes to an invite",
+                "Stay home instead",
+                "Write a thank-you note"
+            ],
+            work: [
+                "Tackle the hard thing first",
+                "Take a real lunch break",
+                "Declutter your desk",
+                "Say no to one thing",
+                "Ask for help on something",
+                "Celebrate a small win",
+                "Set a boundary",
+                "Leave on time today"
+            ],
+            weekend: [
+                "Plan an adventure",
+                "Deep clean one room",
+                "Try a new restaurant",
+                "Visit a museum",
+                "Sleep in",
+                "Go to the farmers market",
+                "Movie marathon",
+                "Do absolutely nothing"
+            ]
+        };
+
+        let currentCategory = 'evening';
+        let isSpinning = false;
+
+        const wheel = document.getElementById('wheel');
+        const wheelLabels = document.getElementById('wheelLabels');
+        const spinBtn = document.getElementById('spinBtn');
+        const result = document.getElementById('result');
+
+        function updateWheel(category) {
+            const items = categories[category];
+            const anglePerItem = 360 / items.length;
+
+            wheelLabels.innerHTML = '';
+            items.forEach((item, i) => {
+                const label = document.createElement('div');
+                label.className = 'wheel-label';
+                label.textContent = item;
+                const angle = (i * anglePerItem) + (anglePerItem / 2);
+                label.style.transform = `rotate(${angle}deg) translateX(20px)`;
+                wheelLabels.appendChild(label);
+            });
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                if (isSpinning) return;
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentCategory = tab.dataset.category;
+                updateWheel(currentCategory);
+                result.classList.remove('show');
+            });
+        });
+
+        spinBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            result.classList.remove('show');
+
+            const items = categories[currentCategory];
+            const spins = 5 + Math.random() * 5;
+            const finalAngle = Math.random() * 360;
+            const totalAngle = spins * 360 + finalAngle;
+
+            wheel.style.transform = `rotate(${totalAngle}deg)`;
+
+            setTimeout(() => {
+                const normalizedAngle = (360 - (finalAngle % 360)) % 360;
+                const anglePerItem = 360 / items.length;
+                const selectedIndex = Math.floor(normalizedAngle / anglePerItem) % items.length;
+                const selected = items[selectedIndex];
+
+                result.textContent = `→ ${selected}`;
+                result.classList.add('show');
+                isSpinning = false;
+                spinBtn.disabled = false;
+            }, 4000);
+        });
+
+        updateWheel(currentCategory);
+    </script>
+</body>
+</html>
