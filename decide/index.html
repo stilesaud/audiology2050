@@ -27,59 +27,35 @@
             margin-bottom: 2rem;
             font-size: 1rem;
         }
-        .wheel-container {
-            position: relative;
-            width: 300px;
-            height: 300px;
-            margin: 2rem 0;
-        }
-        .wheel {
+        .slot-machine {
+            background: #2c5282;
+            border-radius: 16px;
+            padding: 2rem;
             width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            background: conic-gradient(
-                #2c5282 0deg 51.4deg,
-                #3182ce 51.4deg 102.8deg,
-                #4299e1 102.8deg 154.2deg,
-                #63b3ed 154.2deg 205.6deg,
-                #90cdf4 205.6deg 257deg,
-                #bee3f8 257deg 308.4deg,
-                #e2e8f0 308.4deg 360deg
-            );
-            position: relative;
-            transition: transform 4s cubic-bezier(0.23, 1, 0.32, 1);
+            max-width: 400px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-align: center;
         }
-        .wheel-labels {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            border-radius: 50%;
-            pointer-events: none;
+        .slot-window {
+            background: #1a365d;
+            border-radius: 12px;
+            height: 80px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 1.5rem;
+            border: 3px solid #c53030;
         }
-        .wheel-label {
-            position: absolute;
-            top: 50%; left: 50%;
-            transform-origin: 0 0;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: white;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-            white-space: nowrap;
-            padding-left: 35px;
+        .slot-items {
+            transition: transform 0.1s linear;
         }
-        .pointer {
-            position: absolute;
-            top: -15px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 0;
-            height: 0;
-            border-left: 15px solid transparent;
-            border-right: 15px solid transparent;
-            border-top: 25px solid #c53030;
-            z-index: 10;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        .slot-item {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: bold;
+            padding: 0 1rem;
         }
         .spin-btn {
             background: #c53030;
@@ -92,7 +68,6 @@
             cursor: pointer;
             box-shadow: 0 4px 15px rgba(197, 48, 48, 0.4);
             transition: all 0.2s;
-            margin-top: 1rem;
         }
         .spin-btn:hover {
             transform: translateY(-2px);
@@ -106,22 +81,16 @@
             cursor: not-allowed;
         }
         .result {
-            margin-top: 2rem;
-            font-size: 1.5rem;
+            margin-top: 1.5rem;
+            font-size: 1.25rem;
             font-weight: bold;
-            text-align: center;
-            min-height: 2rem;
             color: #fbd38d;
-            opacity: 0;
-            transition: opacity 0.5s;
-        }
-        .result.show {
-            opacity: 1;
+            min-height: 2rem;
         }
         .category-tabs {
             display: flex;
             gap: 0.5rem;
-            margin-bottom: 1rem;
+            margin-bottom: 1.5rem;
             flex-wrap: wrap;
             justify-content: center;
         }
@@ -145,8 +114,8 @@
     </style>
 </head>
 <body>
-    <h1>🎯 Decide for Derek</h1>
-    <p class="subtitle">When you can't decide, let the wheel decide.</p>
+    <h1>🎰 Decide for Derek</h1>
+    <p class="subtitle">When you can't decide, let the slots decide.</p>
 
     <div class="category-tabs">
         <div class="tab active" data-category="evening">Evening Plans</div>
@@ -156,13 +125,12 @@
         <div class="tab" data-category="weekend">Weekend</div>
     </div>
 
-    <div class="wheel-container">
-        <div class="pointer"></div>
-        <div class="wheel" id="wheel"></div>
-        <div class="wheel-labels" id="wheelLabels"></div>
+    <div class="slot-machine">
+        <div class="slot-window">
+            <div class="slot-items" id="slotItems"></div>
+        </div>
+        <button class="spin-btn" id="spinBtn">SPIN</button>
     </div>
-
-    <button class="spin-btn" id="spinBtn">SPIN THE WHEEL</button>
 
     <div class="result" id="result"></div>
 
@@ -223,24 +191,22 @@
         let currentCategory = 'evening';
         let isSpinning = false;
 
-        const wheel = document.getElementById('wheel');
-        const wheelLabels = document.getElementById('wheelLabels');
+        const slotItems = document.getElementById('slotItems');
         const spinBtn = document.getElementById('spinBtn');
         const result = document.getElementById('result');
 
-        function updateWheel(category) {
+        function populateSlot(category) {
             const items = categories[category];
-            const anglePerItem = 360 / items.length;
-
-            wheelLabels.innerHTML = '';
-            items.forEach((item, i) => {
-                const label = document.createElement('div');
-                label.className = 'wheel-label';
-                label.textContent = item;
-                const angle = (i * anglePerItem) + (anglePerItem / 2);
-                label.style.transform = `rotate(${angle}deg) translateX(20px)`;
-                wheelLabels.appendChild(label);
+            slotItems.innerHTML = '';
+            // Repeat items multiple times for the slot effect
+            const repeatedItems = [...items, ...items, ...items, ...items, ...items];
+            repeatedItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'slot-item';
+                div.textContent = item;
+                slotItems.appendChild(div);
             });
+            slotItems.style.transform = 'translateY(0)';
         }
 
         document.querySelectorAll('.tab').forEach(tab => {
@@ -249,8 +215,8 @@
                 document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 currentCategory = tab.dataset.category;
-                updateWheel(currentCategory);
-                result.classList.remove('show');
+                populateSlot(currentCategory);
+                result.textContent = '';
             });
         });
 
@@ -258,29 +224,45 @@
             if (isSpinning) return;
             isSpinning = true;
             spinBtn.disabled = true;
-            result.classList.remove('show');
+            result.textContent = '';
 
             const items = categories[currentCategory];
-            const spins = 5 + Math.random() * 5;
-            const finalAngle = Math.random() * 360;
-            const totalAngle = spins * 360 + finalAngle;
+            const itemHeight = 80;
+            const totalItems = items.length;
+            const spins = 3 + Math.floor(Math.random() * 3); // 3-5 full cycles
+            const finalIndex = Math.floor(Math.random() * totalItems);
+            const totalScroll = (spins * totalItems + finalIndex) * itemHeight;
 
-            wheel.style.transform = `rotate(${totalAngle}deg)`;
+            // Animate
+            const duration = 3000;
+            const startTime = Date.now();
+            const startPos = 0;
 
-            setTimeout(() => {
-                const normalizedAngle = (360 - (finalAngle % 360)) % 360;
-                const anglePerItem = 360 / items.length;
-                const selectedIndex = Math.floor(normalizedAngle / anglePerItem) % items.length;
-                const selected = items[selectedIndex];
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Ease out
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const currentPos = startPos + (totalScroll * easeOut);
+                
+                slotItems.style.transform = `translateY(-${currentPos}px)`;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    // Show result
+                    const selected = items[finalIndex];
+                    result.textContent = `→ ${selected}`;
+                    isSpinning = false;
+                    spinBtn.disabled = false;
+                }
+            }
 
-                result.textContent = `→ ${selected}`;
-                result.classList.add('show');
-                isSpinning = false;
-                spinBtn.disabled = false;
-            }, 4000);
+            requestAnimationFrame(animate);
         });
 
-        updateWheel(currentCategory);
+        populateSlot(currentCategory);
     </script>
 </body>
 </html>
