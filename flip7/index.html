@@ -348,12 +348,19 @@
             // Update visual state without full re-render
             const btn = document.querySelectorAll('.bust-btn')[index];
             const row = document.querySelectorAll('.player-row')[index];
+            const totalDisplay = row.querySelector('.player-total');
             if (players[index].bust) {
                 btn.classList.add('active');
                 row.classList.add('bust');
+                totalDisplay.textContent = 'BUST!';
+                totalDisplay.classList.add('bust');
+                input.disabled = true;
             } else {
                 btn.classList.remove('active');
                 row.classList.remove('bust');
+                totalDisplay.textContent = players[index].total;
+                totalDisplay.classList.remove('bust');
+                input.disabled = false;
             }
         }
 
