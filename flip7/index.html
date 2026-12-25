@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flip7 Scorekeeper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+        .header p {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        .round-info {
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        .round-number {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .players-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .player-card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 15px;
+            padding: 12px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .player-card.active {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+        .player-card.nora { border-top: 3px solid #e91e63; }
+        .player-card.jeff { border-top: 3px solid #2196f3; }
+        .player-card.derek { border-top: 3px solid #4caf50; }
+        .player-card.michael { border-top: 3px solid #ff9800; }
+        .player-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .player-total {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffd700;
+            margin: 8px 0;
+        }
+        .player-status {
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 10px;
+            min-height: 18px;
+        }
+        .player-status.bust {
+            color: #ff4444;
+            font-weight: bold;
+        }
+        .player-status.safe {
+            color: #4caf50;
+        }
+        .score-row {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .score-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: none;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s;
+            color: #1a1a2e;
+        }
+        .score-btn:active {
+            transform: scale(0.95);
+        }
+        .score-btn.nora { background: #e91e63; color: white; }
+        .score-btn.jeff { background: #2196f3; color: white; }
+        .score-btn.derek { background: #4caf50; color: white; }
+        .score-btn.michael { background: #ff9800; color: white; }
+        .score-btn.special {
+            background: #ffd700;
+            color: #1a1a2e;
+            width: auto;
+            padding: 0 12px;
+        }
+        .score-btn.special:disabled {
+            opacity: 0.3;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #ffd700;
+            color: #1a1a2e;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #eee;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .history {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .history h3 {
+            color: #888;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .history-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85rem;
+        }
+        .history-row:last-child {
+            border-bottom: none;
+        }
+        .history-round {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        .winner-announce {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: #ffd700;
+            color: #1a1a2e;
+            padding: 30px 40px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+        }
+        .winner-announce.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+            display: none;
+        }
+        .overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎴 Flip7</h1>
+        <p>First to 100 loses!</p>
+    </div>
+
+    <div class="round-info">
+        <div class="round-number">Round <span id="roundNum">1</span></div>
+    </div>
+
+    <div class="players-grid" id="playersGrid"></div>
+
+    <div class="controls">
+        <button class="btn btn-secondary" onclick="undoLast()">↩️ Undo</button>
+        <button class="btn btn-primary" onclick="nextRound()">Next Round →</button>
+    </div>
+
+    <div class="history">
+        <h3>Score History</h3>
+        <div id="historyList"></div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="winner-announce" id="winnerAnnounce"></div>
+
+    <script>
+        const players = [
+            { name: 'Nora', color: 'nora', total: 0, bust: false },
+            { name: 'Jeff', color: 'jeff', total: 0, bust: false },
+            { name: 'Derek', color: 'derek', total: 0, bust: false },
+            { name: 'Michael', color: 'michael', total: 0, bust: false }
+        ];
+        let round = 1;
+        let history = [];
+        let gameOver = false;
+
+        function render() {
+            const grid = document.getElementById('playersGrid');
+            grid.innerHTML = players.map((p, i) => `
+                <div class="player-card ${p.color} ${p.bust ? '' : 'active'}">
+                    <div class="player-name">${p.name}</div>
+                    <div class="player-total">${p.total}</div>
+                    <div class="player-status ${p.bust ? 'bust' : (p.total >= 90 ? 'safe' : '')}">
+                        ${p.bust ? '💥 BUST!' : (p.total >= 90 ? '⚠️ Watch out!' : '')}
+                    </div>
+                    <div class="score-row">
+                        <button class="score-btn ${p.color}" onclick="addScore(${i}, 1)">1</button>
+                        <button class="score-btn ${p.color}" onclick="addScore(${i}, 2)">2</button>
+                        <button class="score-btn ${p.color}" onclick="addScore(${i}, 3)">3</button>
+                        <button class="score-btn ${p.color}" onclick="addScore(${i}, 4)">4</button>
+                        <button class="score-btn ${p.color}" onclick="addScore(${i}, 5)">5</button>
+                        <button class="score-btn special" onclick="bust(${i})" ${p.bust ? 'disabled' : ''}>💥</button>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('roundNum').textContent = round;
+            renderHistory();
+        }
+
+        function addScore(playerIndex, points) {
+            if (gameOver || players[playerIndex].bust) return;
+            
+            const oldTotal = players[playerIndex].total;
+            players[playerIndex].total += points;
+            
+            history.push({
+                round: round,
+                player: playerIndex,
+                points: points,
+                oldTotal: oldTotal,
+                bust: false
+            });
+            
+            checkGameOver();
+            render();
+        }
+
+        function bust(playerIndex) {
+            if (gameOver || players[playerIndex].bust) return;
+            
+            const oldTotal = players[playerIndex].total;
+            players[playerIndex].bust = true;
+            
+            history.push({
+                round: round,
+                player: playerIndex,
+                points: 0,
+                oldTotal: oldTotal,
+                bust: true
+            });
+            
+            checkGameOver();
+            render();
+        }
+
+        function checkGameOver() {
+            const activePlayers = players.filter(p => !p.bust);
+            const losers = activePlayers.filter(p => p.total > 100);
+            
+            if (losers.length > 0 || activePlayers.length === 1) {
+                gameOver = true;
+                let winner;
+                
+                if (activePlayers.length === 1) {
+                    winner = activePlayers[0];
+                } else {
+                    winner = activePlayers.filter(p => p.total <= 100)
+                        .sort((a, b) => b.total - a.total)[0];
+                }
+                
+                showWinner(winner);
+            }
+        }
+
+        function showWinner(winner) {
+            const overlay = document.getElementById('overlay');
+            const announce = document.getElementById('winnerAnnounce');
+            announce.innerHTML = `🎉 ${winner.name} wins!<br><span style="font-size:1rem">Score: ${winner.total}</span>`;
+            overlay.classList.add('show');
+            announce.classList.add('show');
+            
+            setTimeout(() => {
+                overlay.classList.remove('show');
+                announce.classList.remove('show');
+            }, 3000);
+        }
+
+        function nextRound() {
+            if (gameOver) {
+                resetGame();
+                return;
+            }
+            round++;
+            players.forEach(p => p.bust = false);
+            render();
+        }
+
+        function undoLast() {
+            if (history.length === 0) return;
+            
+            const last = history.pop();
+            players[last.player].total = last.oldTotal;
+            players[last.player].bust = false;
+            gameOver = false;
+            
+            render();
+        }
+
+        function resetGame() {
+            players.forEach(p => {
+                p.total = 0;
+                p.bust = false;
+            });
+            round = 1;
+            history = [];
+            gameOver = false;
+            render();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const recent = [...history].reverse().slice(0, 20);
+            
+            list.innerHTML = recent.map(h => {
+                const p = players[h.player];
+                const action = h.bust ? '💥 BUST' : `+${h.points}`;
+                return `<div class="history-row">
+                    <span><span class="history-round">R${h.round}</span> ${p.name}</span>
+                    <span>${action} → ${p.total}</span>
+                </div>`;
+            }).join('') || '<div style="color:#888;text-align:center;padding:10px;">No scores yet</div>';
+        }
+
+        render();
+    </script>
+</body>
+</html>
