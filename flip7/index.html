@@ -340,10 +340,21 @@
         function toggleBust(index) {
             if (gameOver) return;
             players[index].bust = !players[index].bust;
-            if (players[index].bust) {
-                document.getElementById(`input-${index}`).value = '';
+            // Only clear this player's own input, don't re-render which clears all inputs
+            const input = document.getElementById(`input-${index}`);
+            if (input && players[index].bust) {
+                input.value = '';
             }
-            render();
+            // Update visual state without full re-render
+            const btn = document.querySelectorAll('.bust-btn')[index];
+            const row = document.querySelectorAll('.player-row')[index];
+            if (players[index].bust) {
+                btn.classList.add('active');
+                row.classList.add('bust');
+            } else {
+                btn.classList.remove('active');
+                row.classList.remove('bust');
+            }
         }
 
         function submitRound() {
@@ -374,18 +385,15 @@
 
             rounds.push(roundScores);
 
-            // Check for losers (over 200)
-            const losers = players.filter(p => p.total > TARGET);
-            if (losers.length > 0) {
+            // Check if anyone exceeded 200 — game ends, highest score wins
+            const exceeded = players.filter(p => p.total > TARGET);
+            if (exceeded.length > 0) {
                 gameOver = true;
-                const winner = players
-                    .filter(p => p.total <= TARGET)
-                    .sort((a, b) => b.total - a.total)[0];
+                // Winner is highest score (even if over 200, they still win)
+                const winner = [...players].sort((a, b) => b.total - a.total)[0];
                 
-                const loserNames = losers.map(p => p.name).join(' & ');
-                const winnerText = winner 
-                    ? `${loserNames} busted! ${winner.name} wins with ${winner.total} points!`
-                    : `${loserNames} busted!`;
+                const exceededNames = exceeded.map(p => p.name).join(' & ');
+                const winnerText = `${exceededNames} exceeded 200! ${winner.name} wins with ${winner.total} points!`;
                 
                 document.getElementById('winnerText').textContent = winnerText;
                 document.getElementById('winnerModal').classList.add('show');
@@ -415,6 +423,7 @@
             
             gameOver = false;
             document.getElementById('winnerModal').classList.remove('show');
+            // Don't clear inputs on undo so people can re-enter
             render();
         }
 
